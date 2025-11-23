@@ -8,7 +8,7 @@ import CoreBluetooth
 
 typealias PeripheralDiscoveredCbType = (CBPeripheral, String) -> Bool
 typealias ServiceDiscoveredCbType = (CBPeripheral, CBUUID) -> Void
-typealias ValueUpdatedCbType = (CBPeripheral, CBUUID, Data) -> Void
+typealias ValueUpdatedCbType = (CBPeripheral, CBUUID, CBUUID, Data) -> Void
 typealias PeripheralDisconnectedCbType = (CBPeripheral) -> Void
 
 /// @brief This class manages the bluetooth session, scanning for peripherals, querying their services, and reporting updated values.
@@ -180,7 +180,7 @@ class BluetoothScanner: NSObject, CBPeripheralDelegate, CBCentralManagerDelegate
 	func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
 		for cb in self.valueUpdatedCallbacks {
 			if characteristic.value != nil {
-				cb(peripheral, characteristic.service!.uuid, characteristic.value!)
+				cb(peripheral, characteristic.service!.uuid, characteristic.uuid, characteristic.value!)
 			}
 		}
 	}
@@ -191,7 +191,7 @@ class BluetoothScanner: NSObject, CBPeripheralDelegate, CBCentralManagerDelegate
 	/// Public interface for this class
 	///
 	
-	func startScanningForManufactuerData(manufacturerDataRead: Array<(Data) -> Void>) {
+	func startScanningForManufacturerData(manufacturerDataRead: Array<(Data) -> Void>) {
 		self.manufacturerDataReadCallbacks = manufacturerDataRead
 		self.serviceIdsToScanFor = []
 		self.peripheralDiscoveryCallbacks = []

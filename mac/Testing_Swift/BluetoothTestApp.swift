@@ -18,7 +18,6 @@ class AppState : ObservableObject {
 	private var lastCrankCountTime: UInt64 = 0
 	private var lastCadenceUpdateTimeMs: UInt64 = 0
 	private var firstCadenceUpdate: Bool = true
-	private var fitnessMachineState: Dictionary<String, UInt32> = [:]
 
 	/// Called when a peripheral is discovered.
 	/// Returns true to indicate that we should connect to this peripheral and discover its services.
@@ -29,13 +28,15 @@ class AppState : ObservableObject {
 
 	/// Called when a service is discovered.
 	func serviceDiscovered(peripheral: CBPeripheral, serviceId: CBUUID) {
+		print("Discovered service on: " + peripheral.description)
 	}
 
 	func calculateCadence(curTimeMs: UInt64, currentCrankCount: UInt16, currentCrankTime: UInt64) {
 		let msSinceLastUpdate = curTimeMs - self.lastCadenceUpdateTimeMs
 		var elapsedSecs: Double = 0.0
 
-		if currentCrankTime >= self.lastCrankCountTime { // handle wrap-around
+		// Handle wrap-around.
+		if currentCrankTime >= self.lastCrankCountTime {
 			elapsedSecs = Double(currentCrankTime - self.lastCrankCountTime) / 1024.0
 		}
 		else {
@@ -65,7 +66,9 @@ class AppState : ObservableObject {
 	}
 
 	/// Called when a sensor characteristic is updated.
-	func valueUpdated(peripheral: CBPeripheral, serviceId: CBUUID, value: Data) {
+	func valueUpdated(peripheral: CBPeripheral, serviceId: CBUUID, characteristicId: CBUUID, value: Data) {
+		print("Value updated on service " + serviceId.uuidString + " with characteristic " + characteristicId.uuidString);
+
 		do {
 			if serviceId == CBUUID(data: BT_SERVICE_HEART_RATE) {
 				print("Heart rate updated")
@@ -83,38 +86,23 @@ class AppState : ObservableObject {
 				let timestamp = NSDate().timeIntervalSince1970
 				self.calculateCadence(curTimeMs: UInt64(timestamp), currentCrankCount: UInt16(currentCrankCount!), currentCrankTime: UInt64(currentCrankTime!))
 			}
-			else if serviceId == CBUUID(data: BT_SERVICE_FITNESS_MACHINE) {
-				print("Fitness machine data received")
-				self.fitnessMachineState = try decodeFitnessMachineData(data: value, fitnessMachineState: self.fitnessMachineState)
-				if let fitnessMachineType = self.fitnessMachineState[KEY_NAME_FITNESS_MACHINE_TYPE] {
-					let tempFitnessMachineType: UInt16 = numericCast(fitnessMachineType)
-
-					if tempFitnessMachineType & TREADMILL_SUPPORTED != 0 {
-						print("Found a treadmill.")
-					}
-					if tempFitnessMachineType & CROSS_TRAINER_SUPPORTED != 0 {
-						print("Found a cross trainer.")
-					}
-					if tempFitnessMachineType & STEP_CLIMBER_SUPPORTED != 0 {
-						print("Found a step climber.")
-					}
-					if tempFitnessMachineType & STAIR_CLIMBER_SUPPORTED != 0 {
-						print("Found a stair climber.")
-					}
-					if tempFitnessMachineType & ROWER_SUPPORTED != 0 {
-						print("Found a rower.")
-					}
-					if tempFitnessMachineType & INDOOR_BIKE_SUPPORTED != 0 {
-						print("Found an indoor bike.")
-					}
-				}
-				if let fitnessMachineChars = self.fitnessMachineState[KEY_NAME_FITNESS_MACHINE_CHARACTERISTICS] {
-					print("Characteristics: " + String(format:"%04X", fitnessMachineChars))
-				}
-			}
 			else if serviceId == CBUUID(data: BT_SERVICE_WEIGHT) {
 				print("Weight updated")
 				self.currentWeight = decodeWeightReading(data: value)
+			}
+			else if serviceId == CBUUID(data: BT_SERVICE_BLOOD_PRESSURE) {
+				print("Blood pressure updated")
+			}
+			else if serviceId == CBUUID(data: BT_SERVICE_CONTINUOUS_GLUCOSE_MONITORING) {
+				print("CGM updated")
+			}
+			else if serviceId == CBUUID(data: BT_SERVICE_GLUCOSE) {
+				print("Blood glucose updated")
+			}
+			else if serviceId == CBUUID(data: BT_SERVICE_FITNESS_MACHINE) {
+				print("Fitness machine updated")
+				let ftmData = try decodeFitnessMachineData(data: value, characteristicId: characteristicId)
+				self.currentCadenceRpm = UInt16(exactly: ftmData[KEY_NAME_FITNESS_MACHINE_CADENCE]!) ?? 0
 			}
 			else if serviceId == CBUUID(data: CUSTOM_BT_SERVICE_VARIA_RADAR) {
 				print("Radar updated")
@@ -131,6 +119,9 @@ class AppState : ObservableObject {
 									CBUUID(data: BT_SERVICE_CYCLING_POWER),
 									CBUUID(data: BT_SERVICE_CYCLING_SPEED_AND_CADENCE),
 									CBUUID(data: BT_SERVICE_WEIGHT),
+									CBUUID(data: BT_SERVICE_BLOOD_PRESSURE),
+									CBUUID(data: BT_SERVICE_CONTINUOUS_GLUCOSE_MONITORING),
+									CBUUID(data: BT_SERVICE_GLUCOSE),
 									CBUUID(data: BT_SERVICE_FITNESS_MACHINE),
 								    CBUUID(data: CUSTOM_BT_SERVICE_VARIA_RADAR) ]
 

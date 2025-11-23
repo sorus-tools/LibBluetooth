@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import CoreBluetooth
 
 /// @brief Key names used with the JSON parser.
 let KEY_NAME_FITNESS_MACHINE_FLAGS = "Fitness Machine Flags"
@@ -15,6 +16,10 @@ let KEY_NAME_FITNESS_MACHINE_TOTAL_DISTANCE = "Total Distance"
 let KEY_NAME_FITNESS_MACHINE_INCLINATION = "Inclination"
 let KEY_NAME_FITNESS_MACHINE_PACE = "Pace"
 let KEY_NAME_FITNESS_MACHINE_RESISTANCE = "Resistance"
+
+let CHAR_INDOOR_BIKE_DATA = Data([0x2A, 0xD2])
+let CHAR_FEATURES_DATA = Data([0x2A, 0xCC])
+let CHAR_SUPPORTED_RES_DATA = Data([0x2A, 0xD6])
 
 // Fitness Machine Types
 let TREADMILL_SUPPORTED: UInt16 = 0x01
@@ -91,138 +96,83 @@ func decodeFitnessMachineService(data: Data) throws -> Dictionary<String, UInt32
 	return result
 }
 
-func decodeFitnessMachineCharacteristics(data: Data, fitnessMachineState: Dictionary<String, UInt32>) throws -> Dictionary<String, UInt32> {
+func decodeFitnessMachineCharacteristics(data: Data) throws -> Dictionary<String, UInt32> {
 	if data.count < 2 {
 		throw FitnessMachineException.runtimeError("Not enough data")
 	}
 
-	var newFitnessMachineState = fitnessMachineState
+	var response: Dictionary<String, UInt32> = [:]
 	let fitnessMachineChars = CFSwapInt16LittleToHost(read16(data: data))
-	newFitnessMachineState[KEY_NAME_FITNESS_MACHINE_CHARACTERISTICS] = UInt32(fitnessMachineChars)
-	return newFitnessMachineState
+	response[KEY_NAME_FITNESS_MACHINE_CHARACTERISTICS] = UInt32(fitnessMachineChars)
+	return response
 }
 
-func decodeTreadmillCharacteristics(data: Data, fitnessMachineState: Dictionary<String, UInt32>) throws -> Dictionary<String, UInt32> {
-	return fitnessMachineState
+func decodeTreadmillCharacteristics(data: Data) throws -> Dictionary<String, UInt32> {
+	let response: Dictionary<String, UInt32> = [:]
+	return response
 }
 
-func decodeCrossTrainerCharacteristics(data: Data, fitnessMachineState: Dictionary<String, UInt32>) throws -> Dictionary<String, UInt32> {
-	return fitnessMachineState
+func decodeCrossTrainerCharacteristics(data: Data) throws -> Dictionary<String, UInt32> {
+	let response: Dictionary<String, UInt32> = [:]
+	return response
 }
 
-func decodeStepClimberCharacteristics(data: Data, fitnessMachineState: Dictionary<String, UInt32>) throws -> Dictionary<String, UInt32> {
-	return fitnessMachineState
+func decodeStepClimberCharacteristics(data: Data) throws -> Dictionary<String, UInt32> {
+	let response: Dictionary<String, UInt32> = [:]
+	return response
 }
 
-func decodeStairClimberCharacteristics(data: Data, fitnessMachineState: Dictionary<String, UInt32>) throws -> Dictionary<String, UInt32> {
-	return fitnessMachineState
+func decodeStairClimberCharacteristics(data: Data) throws -> Dictionary<String, UInt32> {
+	let response: Dictionary<String, UInt32> = [:]
+	return response
 }
 
-func decodeRowerCharacteristics(data: Data, fitnessMachineState: Dictionary<String, UInt32>) throws -> Dictionary<String, UInt32> {
-	return fitnessMachineState
+func decodeRowerCharacteristics(data: Data) throws -> Dictionary<String, UInt32> {
+	let response: Dictionary<String, UInt32> = [:]
+	return response
 }
 
-func decodeIndoorBikeCharacteristics(data: Data, fitnessMachineState: Dictionary<String, UInt32>) throws -> Dictionary<String, UInt32> {
-	var newFitnessMachineState = fitnessMachineState
+func decodeIndoorBikeCharacteristics(data: Data) throws -> Dictionary<String, UInt32> {
+	var response: Dictionary<String, UInt32> = [:]
 
-	if let fitnessMachineChars = fitnessMachineState[KEY_NAME_FITNESS_MACHINE_CHARACTERISTICS] {
-		let chars: UInt16 = numericCast(fitnessMachineChars)
-		var offset = 0
-
-		if chars & AVERAGE_SPEED_SUPPORTED != 0 {
-			print("Average speed supported: " + String(data[offset]))
-			newFitnessMachineState[KEY_NAME_FITNESS_MACHINE_AVERAGE_SPEED] = UInt32(data[offset])
-			offset += 1
-		}
-		if chars & CADENCE_SUPPORTED != 0 {
-			print("Cadence supported: " + String(data[offset]))
-			newFitnessMachineState[KEY_NAME_FITNESS_MACHINE_CADENCE] = UInt32(data[offset])
-			offset += 1
-		}
-		if chars & TOTAL_DISTANCE_SUPPORTED != 0 {
-			print("Total distance supported: " + String(data[offset]))
-			newFitnessMachineState[KEY_NAME_FITNESS_MACHINE_TOTAL_DISTANCE] = UInt32(data[offset])
-			offset += 1
-		}
-		if chars & INCLINATION_SUPPORTED != 0 {
-			print("Inclination supported: " + String(data[offset]))
-			newFitnessMachineState[KEY_NAME_FITNESS_MACHINE_INCLINATION] = UInt32(data[offset])
-			offset += 1
-		}
-		if chars & ELEVATION_GAIN_SUPPORTED != 0 {
-			print("Elevation gain supported")
-		}
-		if chars & PACE_SUPPORTED != 0 {
-			print("Pace supported: " + String(data[offset]))
-			newFitnessMachineState[KEY_NAME_FITNESS_MACHINE_PACE] = UInt32(data[offset])
-			offset += 1
-		}
-		if chars & STEP_COUNT_SUPPORTED != 0 {
-			print("Step count supported")
-		}
-		if chars & RESISTANCE_LEVEL_SUPPORTED != 0 {
-			print("Resistance supported: " + String(data[offset]))
-			newFitnessMachineState[KEY_NAME_FITNESS_MACHINE_RESISTANCE] = UInt32(data[offset])
-			offset += 1
-		}
-		if chars & EXPENDED_ENERGY_SUPPORTED != 0 {
-			print("Expended energy supported")
-		}
-		if chars & HEART_RATE_MEASUREMENT_SUPPORTED != 0 {
-			print("Heart rate measurement supported")
-		}
-		if chars & METABOLIC_EQUIVALENT_SUPPORTED != 0 {
-			print("Metabolic equivalent supported")
-		}
-		if chars & ELAPSED_TIME_SUPPORTED != 0 {
-			print("Elapsed time supported")
-		}
-		if chars & REMAINING_TIME_SUPPORTED != 0 {
-			print("Remaining time supported")
-		}
-		if chars & POWER_MEASUREMENT_SUPPORTED != 0 {
-			print("Power measurement supported")
-		}
-		if chars & FORCE_ON_BELT_AND_POWER_OUTPUT_SUPPORTED != 0 {
-			print("Force on belt and power output supported")
-		}
-		if chars & USER_DATA_RETENTION_SUPPORTED != 0 {
-			print("User data retention supported")
-		}
+	// Parse FTMS "Indoor Bike Data" — first 2 bytes are Flags (little-endian).
+	// Fields then appear in a fixed order ONLY if their flag bit is set.
+	let bytes = [UInt8](data)
+	if bytes.count < 2 {
+		throw FitnessMachineException.runtimeError("Not enough bytes")
 	}
-	return newFitnessMachineState
+	let flags = UInt16(bytes[0]) | (UInt16(bytes[1]) << 8)
+	var cursor = 2
+
+	func advance(_ n: Int) { cursor += n }
+	func readSInt16() -> Int16 { defer { cursor += 2 }
+		return Int16(littleEndian: data[cursor..<(cursor+2)].withUnsafeBytes { $0.load(as: Int16.self) })
+	}
+	func readUInt16() -> UInt16 { defer { cursor += 2 }
+		return UInt16(littleEndian: data[cursor..<(cursor+2)].withUnsafeBytes { $0.load(as: UInt16.self) })
+	}
+
+	// Bits (subset): 0 speed, 1 avg speed, 2 cadence, 3 avg cadence, 4 total distance,
+	// 5 resistance level, 6 inst power, 7 avg power, 8-10 energy fields, etc.
+	// Walk up to bit 5 and pull SINT16 when present.
+	if (flags & (1 << 0)) != 0 { advance(2) }  // Instantaneous Speed (uint16, 0.01 km/h)
+	if (flags & (1 << 1)) != 0 { advance(2) }  // Average Speed
+	if (flags & (1 << 2)) != 0 {               // Instantaneous Cadence (uint16, 0.5 rpm)
+		let cadence = readSInt16()
+		response[KEY_NAME_FITNESS_MACHINE_CADENCE] = UInt32(cadence);
+	}
+	if (flags & (1 << 3)) != 0 { advance(2) }  // Average Cadence
+	if (flags & (1 << 4)) != 0 { advance(3) }  // Total Distance (uint24, meters)
+	if (flags & (1 << 5)) != 0 {               // Resistance Level (sint16, unitless)
+		let resistanceLevel = readSInt16()
+		response[KEY_NAME_FITNESS_MACHINE_RESISTANCE] = UInt32(resistanceLevel);
+	}
+	return response
 }
 
-func decodeFitnessMachineData(data: Data, fitnessMachineState: Dictionary<String, UInt32>) throws -> Dictionary<String, UInt32> {
-	if !fitnessMachineState.keys.contains(KEY_NAME_FITNESS_MACHINE_TYPE) {
-		return try decodeFitnessMachineService(data: data)
-	}
-	else if let fitnessMachineType = fitnessMachineState[KEY_NAME_FITNESS_MACHINE_TYPE] {
-		let tempFitnessMachineType: UInt16 = numericCast(fitnessMachineType)
-
-		if data.count == 2 {
-			return try decodeFitnessMachineCharacteristics(data: data, fitnessMachineState: fitnessMachineState)
-		}
-		else {
-			if tempFitnessMachineType & TREADMILL_SUPPORTED != 0 {
-				return try decodeTreadmillCharacteristics(data: data, fitnessMachineState: fitnessMachineState)
-			}
-			else if tempFitnessMachineType & CROSS_TRAINER_SUPPORTED != 0 {
-				return try decodeCrossTrainerCharacteristics(data: data, fitnessMachineState: fitnessMachineState)
-			}
-			else if tempFitnessMachineType & STEP_CLIMBER_SUPPORTED != 0 {
-				return try decodeStepClimberCharacteristics(data: data, fitnessMachineState: fitnessMachineState)
-			}
-			else if tempFitnessMachineType & STAIR_CLIMBER_SUPPORTED != 0 {
-				return try decodeStairClimberCharacteristics(data: data, fitnessMachineState: fitnessMachineState)
-			}
-			else if tempFitnessMachineType & ROWER_SUPPORTED != 0 {
-				return try decodeRowerCharacteristics(data: data, fitnessMachineState: fitnessMachineState)
-			}
-			else if tempFitnessMachineType & INDOOR_BIKE_SUPPORTED != 0 {
-				return try decodeIndoorBikeCharacteristics(data: data, fitnessMachineState: fitnessMachineState)
-			}
-		}
+func decodeFitnessMachineData(data: Data, characteristicId: CBUUID) throws -> Dictionary<String, UInt32> {
+	if characteristicId == CBUUID(data: CHAR_INDOOR_BIKE_DATA) {
+		return try decodeIndoorBikeCharacteristics(data: data)
 	}
 	throw FitnessMachineException.runtimeError("Unsupported message")
 }
