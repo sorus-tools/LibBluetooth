@@ -19,6 +19,10 @@ class BluetoothScanner: NSObject, CBPeripheralDelegate, CBCentralManagerDelegate
 	
 	/// @brief Apple's Bluetooth interface.
 	private var centralManager: CBCentralManager!
+
+	private let whoopServiceUUID = CBUUID(string: "61080001-8d6d-82b8-614a-1c8cb0f8dcc6")
+	private let whoopCommandCharacteristicUUID = CBUUID(string: "61080002-8d6d-82b8-614a-1c8cb0f8dcc6")
+	private let whoopRealtimeHeartRateOnFrame = Data([0xaa, 0x08, 0x00, 0xa8, 0x23, 0x01, 0x03, 0x01, 0xae, 0xd6, 0x2b, 0xce])
 	
 	/// @brief List of services that we are searching for.
 	private var serviceIdsToScanFor: Array<CBUUID> = []
@@ -174,6 +178,9 @@ class BluetoothScanner: NSObject, CBPeripheralDelegate, CBCentralManagerDelegate
 			for characteristic in characteristics {
 				peripheral.setNotifyValue(true, for: characteristic)
 				peripheral.readValue(for: characteristic)
+				if service.uuid == self.whoopServiceUUID && characteristic.uuid == self.whoopCommandCharacteristicUUID {
+					peripheral.writeValue(self.whoopRealtimeHeartRateOnFrame, for: characteristic, type: .withoutResponse)
+				}
 			}
 		}
 	}
@@ -210,8 +217,27 @@ class BluetoothScanner: NSObject, CBPeripheralDelegate, CBCentralManagerDelegate
 		self.peripheralDiscoveryCallbacks = peripheralDiscoveredCallbacks
 		self.serviceDiscoveryCallbacks = serviceCallbacks
 		self.valueUpdatedCallbacks = valueUpdatedCallbacks
-		self.peripheralDisconnectedCallbacks = []
+		self.peripheralDisconnectedCallbacks = peripheralDisconnectedCallbacks
 		self.centralManager = CBCentralManager(delegate: self, queue: nil)
+	}
+	func connect(peripheral: CBPeripheral) {
+		guard self.centralManager != nil else {
+			return
+		}
+		self.startTrackingConnectedPeripheral(peripheral: peripheral)
+		if peripheral.state == .connected {
+			peripheral.discoverServices(self.serviceIdsToScanFor)
+		}
+		else {
+			self.centralManager.connect(peripheral, options: nil)
+		}
+	}
+	func disconnect(peripheral: CBPeripheral) {
+		guard self.centralManager != nil else {
+			return
+		}
+		self.centralManager.cancelPeripheralConnection(peripheral)
+		self.stopTrackingConnectedPeripheral(peripheral: peripheral)
 	}
 	func stopScanning() {
 		self.centralManager = nil
